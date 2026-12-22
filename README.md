@@ -9,30 +9,33 @@ Everything a visitor reads is in one file: [`src/content/site.ts`](src/content/s
 
 - **Prices:** `priceUsd`, `priceEur` and `regularPriceUsd` (the crossed-out price) on each edition.
 - **Edition descriptions:** `description` (what the edition gives the reader) and `bestFor` (shown after "Best for") on each edition.
-- **Buy buttons:** turned on by the Polar settings below. Until an edition has a product id the button reads "Available soon".
+- **Buy buttons:** turned on by `CHECKOUT_EDITIONS` and the Stripe settings below. Editions not on sale read "Available soon".
 - **Thank-you page:** the text buyers see after paying is `thankYou` in the same file.
 - **Contact:** set `contact.email` and `contact.linkedinUrl`. While both are `null` the section says contact details are coming soon.
 - **Covers:** replace the images in `src/assets/` and keep the same file names.
 
-## Selling the book (Polar)
+## Selling the book (Stripe)
 
-Payments run through [Polar](https://polar.sh). Polar is the merchant of record: it takes the card payment (processed by Stripe), charges and pays EU VAT, and emails the buyer a receipt with a link to download their edition. Polar pays out to a bank account in North Macedonia, which Stripe on its own does not serve.
+Payments go through Stripe, on the US LLC's account. Buyers get their book by email from info@signalandscale.shop.
 
 How a sale works:
 
-1. The buyer clicks **Buy** on an edition. The site's `/checkout/<edition>` route asks Polar for a checkout and sends the buyer there.
-2. The buyer pays on Polar's checkout page.
-3. Polar emails them a receipt with the download link for their edition, and sends them back to `/thank-you` on this site.
+1. The buyer clicks **Buy** on an edition. `/checkout/<edition>` creates a Stripe Checkout page with that edition's price from `src/content/site.ts` and sends the buyer there.
+2. The buyer pays. Stripe sends them back to `/thank-you`, which shows a **Download your book** button straight away.
+3. Stripe calls the webhook `/api/stripe/webhook`. It emails the buyer a download link from info@signalandscale.shop. If sending fails, Stripe retries for up to three days.
+4. Download links (`/download/<token>`) are signed and expire after 30 days, so they can't be guessed or edited to unlock another edition. The server fetches the PDF from a private address that buyers never see.
 
 One-time setup:
 
-1. Create an account at [polar.sh](https://polar.sh) and an organization for the book. Under **Settings**, set the support email to `info@signalandscale.shop` and add the payout bank account.
-2. Create three one-time **Products**, one per edition, with the prices from `src/content/site.ts`.
-3. On each product, add a **File downloads** benefit and upload that edition's PDF. The book files live only in Polar, never in this repository.
-4. Under **Settings > Developers**, create an organization access token with the `checkouts:write` scope.
-5. Set the environment variables below in your host (Netlify: *Site configuration > Environment variables*), then redeploy.
+1. **Book files.** Put each edition's PDF somewhere private that gives a direct-download link, for example a private S3 or Cloudflare R2 file, or a Dropbox link ending in `?dl=1`. Never put them in this repository: it is public.
+2. **Stripe keys.** In the Stripe Dashboard, under *Developers > API keys*, copy the secret key (`sk_live_...`, or `sk_test_...` for test mode).
+3. **Webhook.** Under *Developers > Webhooks*, add an endpoint at `https://<your domain>/api/stripe/webhook` that sends `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Copy its signing secret (`whsec_...`).
+4. **Email.** Find the SMTP settings of the provider that hosts info@signalandscale.shop (Google Workspace, Zoho, your domain host…). Use an app password if the provider offers one.
+5. **Download secret.** Generate a random string of 32 or more characters, for example with `openssl rand -base64 32`.
+6. Set the environment variables below in your host (Netlify: *Site configuration > Environment variables*), then redeploy.
+7. Recommended in the Stripe Dashboard: turn on *Settings > Emails > Successful payments* so buyers also get Stripe's receipt, and look at Stripe Tax for sales taxes such as EU VAT on e-books (then set `STRIPE_AUTOMATIC_TAX=true`).
 
-To try it without real money first, do the same in the [Polar sandbox](https://sandbox.polar.sh) and set `POLAR_ENV=sandbox`. Pay with Stripe's test card `4242 4242 4242 4242`, any future date and any CVC.
+To try it without real money, use the test-mode keys and pay with the card `4242 4242 4242 4242`, any future date and any CVC.
 
 ## Run it on your computer
 
@@ -79,21 +82,26 @@ npm start          # serves on port 3000, or set PORT
 
 ```bash
 docker build --build-arg SITE_URL=https://www.example.com \
-  --build-arg POLAR_PRODUCT_QUICK_START=... --build-arg POLAR_PRODUCT_FIELD=... --build-arg POLAR_PRODUCT_MASTER=... \
-  -t signal-and-scale .
-docker run -p 3000:3000 -e POLAR_ACCESS_TOKEN=... signal-and-scale
+  --build-arg CHECKOUT_EDITIONS=quick-start,field,master -t signal-and-scale .
+docker run -p 3000:3000 --env-file .env.production signal-and-scale   # the secrets from the table below
 ```
 
 ### Environment variables
 
 | Name       | Required | What it does                                                                                     |
 | ---------- | -------- | ------------------------------------------------------------------------------------------------ |
-| `SITE_URL` | Yes, once you have a domain | Your public address, read when the site is built. Used for the canonical link, sitemap, social previews and the page buyers return to after paying. On Netlify and Vercel the platform address is used until you set it. |
-| `POLAR_ACCESS_TOKEN` | To sell | Polar organization access token. **Secret**: set it only in your host's settings, never in a file in the repository. Read when someone clicks Buy. |
-| `POLAR_ENV` | No | `sandbox` for test payments. Leave empty for real sales. |
-| `POLAR_PRODUCT_QUICK_START`, `POLAR_PRODUCT_FIELD`, `POLAR_PRODUCT_MASTER` | To sell | Polar product id of each edition. Read when the site is built: an edition without one shows "Available soon". |
+| `SITE_URL` | Yes, once you have a domain | Your public address, read when the site is built. Used for the canonical link, sitemap, social previews and the page buyers return to after paying and the download links in emails. On Netlify and Vercel the platform address is used until you set it. |
+| `CHECKOUT_EDITIONS` | To sell | Editions on sale, comma-separated: `quick-start,field,master`. Read when the site is built; editions not listed show "Available soon". |
+| `STRIPE_SECRET_KEY` | To sell | **Secret.** Stripe secret key. |
+| `STRIPE_WEBHOOK_SECRET` | To sell | **Secret.** Signing secret of the webhook endpoint. |
+| `STRIPE_AUTOMATIC_TAX` | No | `true` to let Stripe Tax add sales tax or VAT (turn on Stripe Tax first). |
+| `DOWNLOAD_SECRET` | To sell | **Secret.** Random string of 32+ characters that signs download links. Changing it breaks links already sent. |
+| `DOWNLOAD_LINK_DAYS` | No | How long download links work. Default 30. |
+| `BOOK_FILE_URL_QUICK_START`, `BOOK_FILE_URL_FIELD`, `BOOK_FILE_URL_MASTER` | To sell | **Secret.** Private direct-download address of each edition's PDF. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` | To sell | **Secret password.** SMTP login for info@signalandscale.shop. Port defaults to 465 (SSL); 587 uses STARTTLS. |
+| `EMAIL_FROM` | No | Sender shown to buyers. Default `Signal and Scale <SMTP_USER>`. |
 
-See `.env.example` for a template. For local testing, copy it to `.env.local`.
+Secrets go only in your host's settings, never in a file in the repository. See `.env.example` for a template. For local testing, copy it to `.env.local`.
 
 ## How it's built
 
@@ -111,7 +119,7 @@ src/
   assets/       cover images and the hand-drawn illustration
   components/   one component (and CSS module) per section
   content/      site.ts: every word, price and link
-  lib/          price formatting, the site URL and the Polar checkout settings
+  lib/          price formatting, site URL, Stripe client, download links and the book email
 ```
 
 ## Notes

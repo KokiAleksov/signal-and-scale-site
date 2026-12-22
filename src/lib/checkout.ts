@@ -1,37 +1,38 @@
-import type { Edition } from "@/content/site";
+import { editions, type Edition } from "@/content/site";
 
 /**
- * Payments run through Polar (polar.sh), which sells the book as merchant of
- * record: its checkout takes the card payment (through Stripe), charges VAT,
- * and emails the buyer a download link for the file attached to the product.
- *
- * Each edition's Polar product id comes from an environment variable, so no
- * ids or keys live in this public repository.
+ * Which editions are on sale, from CHECKOUT_EDITIONS: a comma-separated list
+ * such as "quick-start,field,master". Read when the site is built, so the buy
+ * buttons are part of the static page. Editions not listed show "Available soon".
  */
-const productEnvVar: Record<Edition["id"], string> = {
-  "quick-start": "POLAR_PRODUCT_QUICK_START",
-  field: "POLAR_PRODUCT_FIELD",
-  master: "POLAR_PRODUCT_MASTER",
-};
-
-export function polarProductId(editionId: Edition["id"]): string | undefined {
-  return process.env[productEnvVar[editionId]]?.trim() || undefined;
+function editionsOnSale(): Set<string> {
+  return new Set(
+    (process.env.CHECKOUT_EDITIONS ?? "")
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean),
+  );
 }
 
-/**
- * True when the edition has a Polar product, so its buy button is shown.
- * Read when the page is built. Product ids are not secret; the access token
- * is only needed by the checkout route when someone clicks buy.
- */
 export function canCheckout(editionId: Edition["id"]): boolean {
-  return Boolean(polarProductId(editionId));
-}
-
-/** "sandbox" for test payments, anything else (or unset) for real ones. */
-export function polarEnvironment(): "sandbox" | "production" {
-  return process.env.POLAR_ENV === "sandbox" ? "sandbox" : "production";
+  return editionsOnSale().has(editionId);
 }
 
 export function checkoutPath(editionId: Edition["id"]): string {
   return `/checkout/${editionId}`;
+}
+
+export function findEdition(id: string | null | undefined): Edition | undefined {
+  return editions.find((edition) => edition.id === id);
+}
+
+/** Where each edition's PDF can be fetched by the server. Never shown to buyers. */
+export function bookFileUrl(editionId: Edition["id"]): string | undefined {
+  const name = `BOOK_FILE_URL_${editionId.replace(/-/g, "_").toUpperCase()}`;
+  return process.env[name]?.trim() || undefined;
+}
+
+/** File name buyers see when they save the book, e.g. Signal-and-Scale-Field-Edition.pdf. */
+export function bookFileName(edition: Edition): string {
+  return `Signal-and-Scale-${edition.name.replace(/[^A-Za-z0-9]+/g, "-")}.pdf`;
 }

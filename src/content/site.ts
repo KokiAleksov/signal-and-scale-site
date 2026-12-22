@@ -183,7 +183,8 @@ export const contact = {
 export const thankYou = {
   eyebrow: "thank you!",
   title: "Your book is on its way",
-  body: "We've emailed your receipt with a link to download your edition. It comes from Polar, our payment partner. If you don't see it in a few minutes, check your spam folder.",
+  body: "We've emailed you a link to download your edition from info@signalandscale.shop. If you don't see it in a few minutes, check your spam folder.",
+  download: "Download your book",
   help: "Didn't get it, or need a hand? Write to",
 } as const;
 
