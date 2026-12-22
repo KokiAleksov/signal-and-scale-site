@@ -23,8 +23,6 @@ export type Edition = {
   priceEur: number;
   /** Regular price shown crossed out next to the launch price. */
   regularPriceUsd: number;
-  /** Checkout link (Gumroad, Lemon Squeezy, Stripe Payment Link…). Null shows "Available soon". */
-  buyUrl: string | null;
   cover: StaticImageData;
   featured?: boolean;
 };
@@ -51,7 +49,6 @@ export const editions: Edition[] = [
     priceUsd: 19,
     priceEur: 17,
     regularPriceUsd: 29,
-    buyUrl: null,
     cover: coverQuickStart,
   },
   {
@@ -65,7 +62,6 @@ export const editions: Edition[] = [
     priceUsd: 37,
     priceEur: 34,
     regularPriceUsd: 59,
-    buyUrl: null,
     cover: coverField,
   },
   {
@@ -79,7 +75,6 @@ export const editions: Edition[] = [
     priceUsd: 47,
     priceEur: 44,
     regularPriceUsd: 97,
-    buyUrl: null,
     cover: coverMaster,
     featured: true,
   },
@@ -179,10 +174,18 @@ export const authorBio = [
 
 export const contact = {
   /** Shown as a mailto link. Null hides it. */
-  email: null as string | null,
+  email: "info@signalandscale.shop" as string | null,
   /** Full LinkedIn profile URL. Null hides it. */
   linkedinUrl: null as string | null,
 };
+
+/** What buyers see after paying. */
+export const thankYou = {
+  eyebrow: "thank you!",
+  title: "Your book is on its way",
+  body: "We've emailed your receipt with a link to download your edition. It comes from Polar, our payment partner. If you don't see it in a few minutes, check your spam folder.",
+  help: "Didn't get it, or need a hand? Write to",
+} as const;
 
 /** Shown in the footer. Update each January. */
 export const copyrightYear = 2026;
