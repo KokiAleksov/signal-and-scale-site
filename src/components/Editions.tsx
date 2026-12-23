@@ -1,4 +1,5 @@
 import { editions, headings, type Edition } from "@/content/site";
+import { canCheckout, checkoutPath } from "@/lib/checkout";
 import { formatEur, formatUsd } from "@/lib/format";
 
 import { Book3D } from "./Book3D";
@@ -79,8 +80,9 @@ function EditionCard({ edition }: { edition: Edition }) {
 
       <p className={styles.save}>You save {formatUsd(savings)}</p>
 
-      {edition.buyUrl ? (
-        <a className={buttonClass} href={edition.buyUrl}>
+      {canCheckout(edition.id) ? (
+        // A plain link: the checkout route redirects to the payment page.
+        <a className={buttonClass} href={checkoutPath(edition.id)} rel="nofollow">
           Buy for {formatUsd(edition.priceUsd)}
         </a>
       ) : (

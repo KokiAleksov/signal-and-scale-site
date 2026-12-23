@@ -10,8 +10,9 @@ import { Readers } from "@/components/Readers";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 
-// The whole page is prerendered at build time and served as static HTML.
-export const ensureStatic = "navigation";
+// The whole page is prerendered at build time and served as static HTML;
+// the build fails if anything on it would need a server render.
+export const dynamic = "error";
 
 export default function Home() {
   return (

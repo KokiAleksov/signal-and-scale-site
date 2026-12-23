@@ -1,4 +1,5 @@
 import { book, editions } from "@/content/site";
+import { canCheckout, checkoutPath } from "@/lib/checkout";
 import { siteUrl } from "@/lib/site-url";
 
 /** Structured data so search engines can show the book, author and prices. */
@@ -27,8 +28,11 @@ export function JsonLd() {
       ].map((offer) => ({
         "@type": "Offer",
         ...offer,
-        ...(edition.buyUrl
-          ? { url: edition.buyUrl, availability: "https://schema.org/InStock" }
+        ...(canCheckout(edition.id)
+          ? {
+              url: `${siteUrl}${checkoutPath(edition.id)}`,
+              availability: "https://schema.org/InStock",
+            }
           : {}),
       })),
     })),

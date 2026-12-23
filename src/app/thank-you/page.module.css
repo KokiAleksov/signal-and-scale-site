@@ -1,0 +1,38 @@
+.main {
+  min-height: 80vh;
+  display: grid;
+  align-items: center;
+  padding-block: var(--section-space);
+}
+
+.inner {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  max-width: 760px;
+}
+
+.sun {
+  width: 72px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--sun);
+}
+
+.title {
+  font-size: var(--step-4);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+}
+
+.body {
+  color: var(--ink-soft);
+  font-size: var(--step-1);
+  line-height: 1.45;
+}
+
+.body a {
+  color: var(--sun-ink);
+  font-weight: 700;
+}
