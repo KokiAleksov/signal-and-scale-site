@@ -17,5 +17,15 @@
   ],
   // Resizes the cover images (Cloudflare Images; the free plan covers this site).
   "images": { "binding": "IMAGES" },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Settings that aren't secret. Secrets (Stripe keys, the Gmail app password,
+  // DOWNLOAD_SECRET, BOOK_FILE_URL_*) are added in the Cloudflare dashboard
+  // under Settings > Variables and Secrets, as type "Secret".
+  "vars": {
+    "SITE_URL": "https://signal-and-scale.fragrant-fire-a5f9.workers.dev",
+    "SMTP_HOST": "smtp.gmail.com",
+    "SMTP_PORT": "465",
+    "SMTP_USER": "info@signalandscale.shop",
+    "EMAIL_FROM": "Signal and Scale <info@signalandscale.shop>"
+  }
 }
