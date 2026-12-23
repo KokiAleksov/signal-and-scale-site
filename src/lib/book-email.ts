@@ -5,8 +5,8 @@ import { linkLifetimeDays } from "@/lib/download-token";
 
 /**
  * Sends the buyer their download link from the shop's own mailbox
- * (info@signalandscale.shop) over SMTP. The SMTP details come from the mail
- * provider that hosts the address; see the README.
+ * (info@signalandscale.shop, on Gmail) over SMTP. See the README for the
+ * settings. Works on Node.js and on Cloudflare Workers (via nodejs_compat).
  */
 function transport() {
   const host = process.env.SMTP_HOST;
@@ -16,12 +16,7 @@ function transport() {
     throw new Error("SMTP_HOST, SMTP_USER and SMTP_PASSWORD must be set to send books");
   }
   const port = Number(process.env.SMTP_PORT) || 465;
-  return nodemailer.createTransport({
-    host,
-    port,
-    secure: port === 465,
-    auth: { user, pass },
-  });
+  return nodemailer.createTransport({ host, port, secure: port === 465, auth: { user, pass } });
 }
 
 function escapeHtml(value: string): string {
@@ -79,12 +74,5 @@ export async function sendBookEmail({ to, name, edition, downloadUrl }: BookEmai
 </body>
 </html>`;
 
-  await transport().sendMail({
-    from,
-    to,
-    replyTo,
-    subject: `Your copy of ${title}`,
-    text,
-    html,
-  });
+  await transport().sendMail({ from, to, replyTo, subject: `Your copy of ${title}`, text, html });
 }

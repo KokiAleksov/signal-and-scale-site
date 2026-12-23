@@ -62,7 +62,17 @@ npm run check
 
 The page is prerendered at build time, so it loads as fast as a plain HTML file while still being a full Node.js app.
 
-**Netlify (recommended, free plan allows selling):**
+**Cloudflare Workers (where the site is hosted):** the repository is set up for Cloudflare with the OpenNext adapter (`wrangler.jsonc`, `open-next.config.ts`). The free Workers plan allows selling, and the site fits its 3 MB size limit.
+
+1. In the Cloudflare dashboard, open *Workers & Pages → Create → Import a repository* and pick this GitHub repository (production branch `main`).
+2. Build command: `npx opennextjs-cloudflare build`. Deploy command: `npx opennextjs-cloudflare deploy`.
+3. Under the build's *Variables*, add `SITE_URL` (for example `https://signalandscale.shop`) and `CHECKOUT_EDITIONS=quick-start,field,master`. These are read during the build.
+4. After the first deploy, open the Worker's *Settings → Variables and Secrets* and add the secrets from the table below as type *Secret*: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `DOWNLOAD_SECRET`, `BOOK_FILE_URL_*`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM`. Add `SITE_URL` here too.
+5. Under *Settings → Domains & Routes*, add the custom domain `signalandscale.shop`.
+
+To try the Cloudflare build on your computer: put the variables in a `.dev.vars` file (same format as `.env.example`, never committed) and run `npm run preview`.
+
+**Netlify (also works, free plan allows selling):**
 1. Push this folder to a GitHub repository.
 2. In Netlify, choose *Add new site → Import an existing project* and pick the repository. Netlify detects Next.js and needs no settings.
 3. Under *Site configuration → Environment variables*, add `SITE_URL` with your final address, for example `https://www.example.com`.
@@ -105,7 +115,7 @@ Secrets go only in your host's settings, never in a file in the repository. See 
 
 ## How it's built
 
-- **Next.js 16.5** with the App Router, Turbopack, Cache Components and Partial Prerendering. The page exports `ensureStatic = "navigation"`, so the build fails if anything would stop it being served as static HTML.
+- **Next.js 16.5** with the App Router and Turbopack, hosted on Cloudflare Workers through the OpenNext adapter. The home page exports `dynamic = "error"`, so the build fails if anything would stop it being served as static HTML. (Cache Components are off until OpenNext fully supports them.)
 - **React 19.3 Server Components only.** The page ships no components of its own to the browser.
 - **TypeScript** in strict mode. All content is typed in `src/content/site.ts`.
 - **CSS Modules** with design tokens in `src/app/globals.css`. Uses CSS subgrid (so prices line up across the edition cards), 3D transforms for the books (their thickness follows the page count), and a scroll-driven animation for the header rule.
