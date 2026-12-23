@@ -27,7 +27,7 @@ How a sale works:
 
 One-time setup:
 
-1. **Book files.** Put each edition's PDF somewhere private that gives a direct-download link, for example a private S3 or Cloudflare R2 file, or a Dropbox link ending in `?dl=1`. Never put them in this repository: it is public.
+1. **Book files.** Put each edition's PDF somewhere private that gives a direct-download link, for example a private S3 or Cloudflare R2 file, or a Dropbox share link (paste it as Dropbox gives it; the site switches it to a direct download). Never put them in this repository: it is public.
 2. **Stripe keys.** In the Stripe Dashboard, under *Developers > API keys*, copy the secret key (`sk_live_...`, or `sk_test_...` for test mode).
 3. **Webhook.** Under *Developers > Webhooks*, add an endpoint at `https://<your domain>/api/stripe/webhook` that sends `checkout.session.completed` and `checkout.session.async_payment_succeeded`. Copy its signing secret (`whsec_...`).
 4. **Email (Gmail).** info@signalandscale.shop is on Gmail, so the site sends through Gmail's SMTP server. Turn on 2-Step Verification for the account, then create an app password at https://myaccount.google.com/apppasswords. Set `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=465`, `SMTP_USER=info@signalandscale.shop` and `SMTP_PASSWORD` to the 16-character app password. If info@ is a "Send mail as" alias on a personal Gmail account instead, use that Gmail address as `SMTP_USER` and keep `EMAIL_FROM=Signal and Scale <info@signalandscale.shop>`. Gmail allows about 500 emails a day on a personal account and 2,000 on Google Workspace.

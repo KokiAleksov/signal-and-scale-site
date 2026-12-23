@@ -29,7 +29,20 @@ export function findEdition(id: string | null | undefined): Edition | undefined 
 /** Where each edition's PDF can be fetched by the server. Never shown to buyers. */
 export function bookFileUrl(editionId: Edition["id"]): string | undefined {
   const name = `BOOK_FILE_URL_${editionId.replace(/-/g, "_").toUpperCase()}`;
-  return process.env[name]?.trim() || undefined;
+  const value = process.env[name]?.trim();
+  return value ? directDownloadUrl(value) : undefined;
+}
+
+/**
+ * Dropbox share links open a preview page unless they end in dl=1, so a link
+ * pasted straight from Dropbox's "Copy link" is turned into a direct download.
+ */
+export function directDownloadUrl(value: string): string {
+  const url = new URL(value);
+  if (url.hostname === "dropbox.com" || url.hostname.endsWith(".dropbox.com")) {
+    url.searchParams.set("dl", "1");
+  }
+  return url.toString();
 }
 
 /** File name buyers see when they save the book, e.g. Signal-and-Scale-Field-Edition.pdf. */
